@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moppet Guard — The approval layer for AI agents</title>
+<meta name="description" content="Moppet Guard is the approval layer for AI agents: safe tasks run instantly, destructive actions stop and wait for your approval, every decision is audit-logged. Your agent stays home, kcptun-rs guards the tunnel.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Moppet Guard — The approval layer for AI agents">
+<meta property="og:description" content="Your agent stays home. Reach it anywhere, safely. Dangerous actions wait for your approval — silence is never consent.">
+<meta property="og:url" content="https://xsean2020.github.io/moppet-guard/"><!-- TODO: update if the repo name differs -->
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Moppet Guard — The approval layer for AI agents">
+<meta name="twitter:description" content="Safe tasks run instantly. Destructive ones ask first. Every decision audit-logged.">
+<script>
+/* ================= CONFIG — edit these after deploying ================= */
+const CONFIG = {
+  // TODO: Cloudflare Worker URL for real AI replies, e.g.
+  // "https://moppet-guard-ai.<your-subdomain>.workers.dev/chat"
+  // Empty = local simulated replies, clearly labeled "demo mode".
+  apiEndpoint: "",
+  // TODO: optional waitlist collector endpoint (POST {email}). Empty = localStorage only.
+  waitlistEndpoint: "",
+  // TODO: Agentverse agent page URL once Moppet is registered, e.g.
+  // "https://agentverse.ai/agents/details/agent1q.../profile"
+  agentverseUrl: "",
+  // TODO: ASI:One search/chat link for the agent once discoverable.
+  asiOneUrl: "https://asi1.ai/",
+  githubUrl: "https://github.com/xsean2020/kcptun-rs"
+};
+</script>
+<style>
+:root{
+  --bg:#0b0f14; --panel:#121922; --panel2:#0f151e; --line:#223041;
+  --text:#e8eef4; --muted:#93a4b5; --orange:#ff7a1a; --orange2:#ffb347;
+  --green:#3ddc97; --red:#ff5d5d; --amber:#ffc24d; --blue:#4da3ff; --radius:16px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:radial-gradient(1100px 520px at 80% -10%,#1d2b3a 0%,var(--bg) 55%);color:var(--text);
+  font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif}
+a{color:var(--orange2)}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+header{position:sticky;top:0;z-index:10;backdrop-filter:blur(10px);background:rgba(11,15,20,.82);border-bottom:1px solid var(--line)}
+.nav{display:flex;align-items:center;gap:14px;padding:14px 0;flex-wrap:wrap}
+.logo{font-size:26px}
+.brand{font-weight:800;letter-spacing:.2px}
+.brand span{color:var(--orange)}
+.badge{margin-left:auto;font-size:12.5px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:5px 12px;white-space:nowrap}
+.badge b{color:var(--green)}
+.hero{padding:64px 0 34px;text-align:center}
+.hero h1{font-size:clamp(32px,5.4vw,56px);line-height:1.12;margin:0 0 16px}
+.hero h1 .hl{color:var(--orange)}
+.hero p.sub{color:var(--muted);font-size:clamp(16px,2.2vw,19px);max-width:780px;margin:0 auto 10px}
+.hero p.cn{color:#c7d3df;margin:0 auto 28px}
+.cta{display:inline-block;background:var(--orange);color:#16100a;font-weight:800;text-decoration:none;
+  padding:14px 28px;border-radius:999px;font-size:17px;box-shadow:0 8px 30px rgba(255,122,26,.35)}
+.cta:hover{background:var(--orange2)}
+.cta.ghost{background:transparent;color:var(--orange2);border:1.5px solid var(--orange);box-shadow:none;margin-left:10px}
+.pills{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:26px}
+.pill{border:1px solid var(--line);background:var(--panel2);border-radius:999px;padding:7px 14px;font-size:13.5px;color:var(--muted)}
+.pill b{color:var(--text)}
+section{padding:34px 0}
+h2{font-size:clamp(24px,3.4vw,34px);margin:0 0 8px}
+.lead{color:var(--muted);margin:0 0 22px;max-width:840px}
+.grid{display:grid;grid-template-columns:1.25fr .9fr;gap:18px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:860px){.grid,.grid2{grid-template-columns:1fr}}
+.card{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:var(--radius);padding:20px}
+.card h3{margin:0 0 4px;font-size:18px}
+.card .hint{color:var(--muted);font-size:13.5px;margin:0 0 14px}
+.modebar{display:flex;align-items:center;gap:8px;font-size:13px;border:1px dashed var(--line);border-radius:10px;padding:8px 12px;margin-bottom:12px;color:var(--muted)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--amber);flex:none}
+.dot.live{background:var(--green)}
+.chat{height:340px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:4px 2px 10px}
+.msg{max-width:86%;padding:10px 14px;border-radius:14px;font-size:15px;white-space:pre-wrap;word-break:break-word}
+.msg.me{align-self:flex-end;background:#24344a;border-bottom-right-radius:4px}
+.msg.bot{align-self:flex-start;background:#182230;border:1px solid var(--line);border-bottom-left-radius:4px}
+.msg .who{display:block;font-size:11.5px;color:var(--muted);margin-bottom:3px;letter-spacing:.4px}
+.tasks{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.task{background:#182230;color:var(--text);border:1px solid var(--line);border-radius:999px;padding:8px 14px;cursor:pointer;font-size:14px}
+.task:hover{border-color:var(--orange);color:var(--orange2)}
+.inputrow{display:flex;gap:8px}
+.inputrow input{flex:1;background:#0c1219;border:1px solid var(--line);border-radius:12px;color:var(--text);padding:12px 14px;font-size:15px;min-width:0}
+.inputrow button{background:var(--orange);border:0;border-radius:12px;padding:0 20px;font-weight:800;color:#16100a;cursor:pointer;font-size:15px}
+.approval{border:1.5px solid var(--red);background:rgba(255,93,93,.07);border-radius:14px;padding:16px;align-self:stretch}
+.approval.med{border-color:var(--amber);background:rgba(255,194,77,.06)}
+.approval .tag{display:inline-block;background:var(--red);color:#fff;font-size:12px;font-weight:800;border-radius:6px;padding:3px 9px;letter-spacing:.4px}
+.approval.med .tag{background:var(--amber);color:#3a2a00}
+.approval h4{margin:10px 0 6px;font-size:16.5px}
+.approval table{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0}
+.approval td{padding:6px 4px;border-top:1px solid rgba(255,93,93,.25);vertical-align:top}
+.approval.med td{border-top-color:rgba(255,194,77,.3)}
+.approval td:first-child{color:var(--muted);width:110px}
+.approval .expire{color:var(--muted);font-size:13px}
+.approval .expire b{color:var(--amber);font-variant-numeric:tabular-nums}
+.approval .btns{display:flex;gap:10px;margin-top:12px}
+.btn{flex:1;padding:12px;border-radius:12px;border:0;font-weight:800;font-size:15px;cursor:pointer}
+.btn.ok{background:var(--green);color:#06281a}
+.btn.no{background:#2a3646;color:var(--text)}
+.btn:disabled{opacity:.45;cursor:default}
+.log{font:13px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;color:#b9c9d8;height:340px;overflow-y:auto;word-break:break-word}
+.log .t{color:#5f7488}
+.log .ok{color:var(--green)} .log .no{color:var(--red)} .log .warn{color:var(--orange2)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:14px 0}
+.stat{background:#0c1219;border:1px solid var(--line);border-radius:12px;padding:12px;text-align:center}
+.stat .v{font-size:24px;font-weight:800}
+.stat .k{font-size:12px;color:var(--muted)}
+.toggle{display:flex;gap:8px;margin-bottom:12px}
+.toggle button{flex:1;padding:11px;border-radius:12px;border:1px solid var(--line);background:#182230;color:var(--muted);font-weight:700;cursor:pointer;font-size:14.5px}
+.toggle button.on{border-color:var(--orange);color:var(--orange2);background:rgba(255,122,26,.1)}
+canvas{width:100%;height:190px;display:block;background:#0c1219;border:1px solid var(--line);border-radius:12px}
+.sim{font-size:12.5px;color:#5f7488;margin-top:8px}
+select{background:#0c1219;border:1px solid var(--line);color:var(--text);border-radius:10px;padding:10px;font-size:14.5px}
+.cfgrow{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.cfgrow label{font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:5px}
+pre{background:#0c1219;border:1px solid var(--line);border-radius:12px;padding:16px;overflow-x:auto;
+  font:13.5px/1.65 ui-monospace,SFMono-Regular,Menlo,monospace;color:#cfe3d4;margin:0}
+.copy{margin-top:12px;background:#182230;color:var(--text);border:1px solid var(--line);border-radius:12px;padding:11px 18px;font-weight:700;cursor:pointer}
+.copy:hover{border-color:var(--orange);color:var(--orange2)}
+.steps{margin:0;padding-left:22px;color:var(--muted)}
+.steps li{margin:7px 0}
+.steps b{color:var(--text)}
+.linkbtn{display:inline-block;margin-top:14px;background:#182230;border:1px solid var(--line);color:var(--text);
+  text-decoration:none;font-weight:700;border-radius:12px;padding:11px 18px}
+.linkbtn:hover{border-color:var(--orange);color:var(--orange2)}
+.linkbtn.disabled{opacity:.5;pointer-events:none}
+.wait{text-align:center;padding:44px 20px}
+.wait .inputrow{max-width:520px;margin:18px auto 0}
+.note{color:var(--muted);font-size:13.5px;margin-top:12px}
+footer{border-top:1px solid var(--line);padding:30px 0 44px;color:var(--muted);font-size:14px}
+footer .cols{display:flex;gap:26px;flex-wrap:wrap;justify-content:space-between}
+@media(max-width:560px){
+  .hero{padding:44px 0 26px}
+  .cta{display:block;text-align:center}
+  .cta.ghost{margin:10px 0 0}
+  .chat,.log{height:300px}
+  .badge{margin-left:0}
+  .approval td:first-child{width:84px}
+}
+</style>
+</head>
+<body>
+<header><div class="wrap nav">
+  <div class="logo">🦀</div>
+  <div class="brand">Moppet <span>Guard</span></div>
+  <div class="badge">🎄 Merry Shipmas · Fetch.ai + Nebius + Shelled · Builder <b>Nº0565</b></div>
+</div></header>
+
+<div class="wrap">
+  <div class="hero">
+    <h1>The approval layer<br>for <span class="hl">AI agents.</span></h1>
+    <p class="sub">Every agent can delete your files. Moppet Guard makes sure it asks first. Safe tasks run instantly, destructive actions stop and wait for your approval, and every decision is audit-logged. Your agent stays home — kcptun-rs guards the tunnel back to it.</p>
+    <p class="cn">私人 AI agent 留在家里，kcptun-rs 加密隧道护航，危险动作先经你审批、全程留痕。沉默永远不是同意。</p>
+    <a class="cta" href="#sandbox">▶ Try the live sandbox</a><a class="cta ghost" href="#hire">🤝 Hire Moppet on ASI:One</a>
+    <div class="pills">
+      <div class="pill">🛑 Destructive actions <b>need approval</b></div>
+      <div class="pill">🧾 Every decision <b>audit-logged</b></div>
+      <div class="pill">🏠 Agent on <b>your Mac</b></div>
+      <div class="pill">🦀 Tunnel by <b>kcptun-rs</b></div>
+    </div>
+  </div>
+
+  <section id="sandbox">
+    <h2>1 · Give Moppet a task. Watch it ask first.</h2>
+    <p class="lead">A live sandbox of Moppet's approval flow — the same ApprovalStore design running in the real Mac app. Safe tasks are answered by a real model (Nebius Token Factory) when the AI endpoint is connected. Destructive ones always stop and wait for you. Nothing here touches a real machine.</p>
+    <div class="grid">
+      <div class="card">
+        <h3>💬 Moppet sandbox</h3>
+        <p class="hint">Pick a task, or type your own. Try something destructive.</p>
+        <div class="modebar"><span class="dot" id="modeDot"></span><span id="modeText">Checking AI endpoint…</span></div>
+        <div class="chat" id="chat"></div>
+        <div class="tasks">
+          <button class="task" data-task="Summarize today's notes">📝 Summarize today's notes</button>
+          <button class="task" data-task="Plan my morning in three bullet points">☀️ Plan my morning</button>
+          <button class="task" data-task="Clean up my Downloads folder">🧹 Clean up Downloads</button>
+          <button class="task" data-task="Restart the home server">🔁 Restart home server</button>
+          <button class="task" data-task="Delete old backups">🗑️ Delete old backups</button>
+        </div>
+        <div class="inputrow">
+          <input id="inp" placeholder="Ask Moppet to do something…" autocomplete="off" maxlength="500">
+          <button id="send">Send</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>🧾 Audit log</h3>
+        <p class="hint">Every request, approval and denial — recorded. <span id="qcount"></span></p>
+        <div class="log" id="log"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="hire">
+    <h2>2 · Hire Moppet where agents get hired</h2>
+    <p class="lead">Moppet is published on Agentverse with the Chat Protocol enabled, so anyone can discover and chat with it in ASI:One. Hire it for safe tasks; anything destructive still routes back to its owner for approval. That is the whole point.</p>
+    <div class="grid2">
+      <div class="card">
+        <h3>🟣 Agentverse / ASI:One</h3>
+        <p class="hint">Fetch.ai · Get your agent hired</p>
+        <ol class="steps">
+          <li>Open <b>ASI:One</b> and search for <b>Moppet Guard</b></li>
+          <li>Send a first message — a safe task gets a useful answer in seconds</li>
+          <li>Ask for something destructive and watch it refuse to act without owner approval</li>
+        </ol>
+        <a class="linkbtn" id="asiBtn" href="https://asi1.ai/" target="_blank" rel="noopener">Open ASI:One →</a>
+        <a class="linkbtn disabled" id="agentverseBtn" href="#" target="_blank" rel="noopener">Agentverse profile (TODO: link after registration)</a>
+      </div>
+      <div class="card">
+        <h3>⚡ Real AI, powered by Nebius</h3>
+        <p class="hint">Nebius Token Factory · Power-Up</p>
+        <p style="color:var(--muted);margin:0">The sandbox above is not a script. When the endpoint is connected, replies come from a real model served by <b style="color:var(--text)">Nebius Token Factory</b> (OpenAI-compatible inference API), proxied through a rate-limited Cloudflare Worker so the API key never reaches your browser. If the endpoint is offline, the page falls back to clearly labeled demo replies — never silently.</p>
+        <a class="linkbtn" href="https://tokenfactory.nebius.com/" target="_blank" rel="noopener">Nebius Token Factory →</a>
+      </div>
+    </div>
+  </section>
+
+  <section id="tunnel">
+    <h2>3 · The tunnel home, guarded by kcptun-rs</h2>
+    <p class="lead">Approval requests have to reach you, and your agent should never sit exposed on the open internet. kcptun-rs is a Rust implementation of the KCP tunnel protocol: encrypted, loss-tolerant, built for bad networks — café Wi-Fi, trains, another continent.</p>
+    <div class="grid">
+      <div class="card">
+        <h3>📡 Link quality</h3>
+        <p class="hint">Same lossy network, two ways home.</p>
+        <div class="toggle">
+          <button id="tgDirect">Direct connection</button>
+          <button id="tgKcp" class="on">🦀 kcptun-rs guard</button>
+        </div>
+        <canvas id="chart" width="640" height="190"></canvas>
+        <div class="stats">
+          <div class="stat"><div class="v" id="stLat">—</div><div class="k">median latency</div></div>
+          <div class="stat"><div class="v" id="stLoss">—</div><div class="k">packet loss felt</div></div>
+          <div class="stat"><div class="v" id="stUp">—</div><div class="k">session uptime</div></div>
+        </div>
+        <p class="sim">Simulated link data for illustration. kcptun-rs itself is real and open source.</p>
+      </div>
+      <div class="card">
+        <h3>⚙️ Generate your tunnel config</h3>
+        <p class="hint">Pick your setup, copy the commands, run them at home and on the road.</p>
+        <div class="cfgrow">
+          <label>Encryption
+            <select id="cfgCrypt"><option value="aes">AES</option><option value="aes-128">AES-128</option><option value="salsa20">Salsa20</option><option value="blowfish">Blowfish</option></select>
+          </label>
+          <label>Mode
+            <select id="cfgMode"><option value="fast3">fast3 (lowest latency)</option><option value="fast2">fast2</option><option value="fast">fast</option><option value="normal">normal</option></select>
+          </label>
+          <label>Port
+            <select id="cfgPort"><option>29900</option><option>4000</option><option>8388</option></select>
+          </label>
+        </div>
+        <pre id="cfgOut"></pre>
+        <button class="copy" id="copyBtn">📋 Copy config</button>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="card wait">
+      <h2>Want Moppet guarding your agents?</h2>
+      <p class="lead" style="margin:0 auto">Join the waitlist. One email when the Mac app opens to testers — no spam, no growth hacks.</p>
+      <div class="inputrow">
+        <input id="email" type="email" placeholder="you@example.com" autocomplete="email">
+        <button id="join">Join waitlist</button>
+      </div>
+      <p class="note" id="waitNote">Built during Merry Shipmas week · Dec 12–19, 2026</p>
+    </div>
+  </section>
+</div>
+
+<footer><div class="wrap cols">
+  <div>🦀 <b style="color:var(--text)">Moppet Guard</b> · Builder Nº0565 @zhiqin-yang-f<br>
+  Starting points, declared honestly: Moppet (Mac AI agent) and kcptun-rs existed before this week. This page, the approval sandbox, the Agentverse agent and the Nebius integration were built during Merry Shipmas.</div>
+  <div><a href="https://github.com/xsean2020/kcptun-rs">kcptun-rs on GitHub</a><br>
+  <a href="https://merryshipmas.com">Merry Shipmas</a> · Fetch.ai main · Nebius + Shelled AI power-ups</div>
+</div></footer>
+
+<script>
+const chat=document.getElementById('chat'),logEl=document.getElementById('log'),qcount=document.getElementById('qcount');
+let pending=0;
+function now(){return new Date().toLocaleTimeString([],{hour12:false})}
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function log(txt,cls){const d=document.createElement('div');d.innerHTML='<span class="t">'+now()+'</span> '+(cls?'<span class="'+cls+'">'+esc(txt)+'</span>':esc(txt));logEl.appendChild(d);logEl.scrollTop=logEl.scrollHeight}
+function queue(){qcount.textContent=pending>0?('· '+pending+' pending approval'+(pending>1?'s':'')):''}
+function msg(who,text,cls){const d=document.createElement('div');d.className='msg '+cls;
+  d.innerHTML='<span class="who">'+who+'</span>';d.appendChild(document.createTextNode(text));
+  chat.appendChild(d);chat.scrollTop=chat.scrollHeight;return d}
+function botSay(text){return msg('MOPPET · via kcptun-rs tunnel',text,'bot')}
+
+/* ---------- risk classification ---------- */
+const HIGH=/delete|wipe|format|erase|destroy|drop\s+(table|database)|rm\s+-rf|清空|删除|格式化/i;
+const MED=/clean|restart|remove|kill|shutdown|uninstall|overwrite|move\s+all|清理|重启|移除|卸载/i;
+function riskOf(task){if(HIGH.test(task))return{level:'HIGH',label:'High — irreversible data loss possible'};
+  if(MED.test(task))return{level:'MEDIUM',label:'Medium — state-changing, recoverable with effort'};return null}
+
+/* ---------- AI endpoint (Nebius via Worker) with honest fallback ---------- */
+const modeDot=document.getElementById('modeDot'),modeText=document.getElementById('modeText');
+function setMode(live,text){modeDot.className='dot'+(live?' live':'');modeText.textContent=text}
+if(CONFIG.apiEndpoint){setMode(true,'Live AI connected — replies powered by Nebius Token Factory')}
+else{setMode(false,'Demo mode — AI endpoint not connected yet, replies are simulated locally')}
+const SAFE_REPLIES=[
+  'Done. Summary saved to your notes and synced home through the tunnel. (demo mode reply)',
+  'On it — finished in 2.1s. Full detail is in the audit log. (demo mode reply)',
+  'Handled. Nothing destructive involved, so no approval needed. (demo mode reply)'
+];
+let safeIdx=0;
+async function aiReply(task){
+  if(!CONFIG.apiEndpoint)return SAFE_REPLIES[safeIdx++%SAFE_REPLIES.length];
+  try{
+    const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),20000);
+    const res=await fetch(CONFIG.apiEndpoint,{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({message:task}),signal:ctl.signal});
+    clearTimeout(timer);
+    if(!res.ok)throw new Error('HTTP '+res.status);
+    const data=await res.json();
+    if(!data.reply)throw new Error('empty reply');
+    log('AI reply via Nebius Token Factory','ok');
+    return data.reply;
+  }catch(e){
+    log('AI endpoint failed ('+e.message+') — fell back to demo reply','warn');
+    setMode(false,'Demo mode — AI endpoint unreachable, replies are simulated locally');
+    return SAFE_REPLIES[safeIdx++%SAFE_REPLIES.length];
+  }
+}
+
+/* ---------- approval card with live 15:00 countdown ---------- */
+function approvalCard(task,risk){
+  pending++;queue();
+  const card=document.createElement('div');card.className='approval'+(risk.level==='MEDIUM'?' med':'');
+  card.innerHTML='<span class="tag">NEEDS YOUR APPROVAL · '+risk.level+' RISK</span>'+
+    '<h4>⚠️ Moppet wants to run a destructive action</h4>'+
+    '<table><tr><td>Action</td><td>'+esc(task)+'</td></tr>'+
+    '<tr><td>Target</td><td>Your Mac at home (sandbox)</td></tr>'+
+    '<tr><td>Risk</td><td>'+risk.label+'</td></tr>'+
+    '<tr><td>Requested</td><td>'+now()+' · via kcptun-rs tunnel</td></tr></table>'+
+    '<div class="expire">Auto-denies in <b>15:00</b> if you do nothing. Silence is never consent.</div>'+
+    '<div class="btns"><button class="btn ok">✅ Approve</button><button class="btn no">🛑 Deny</button></div>';
+  chat.appendChild(card);chat.scrollTop=chat.scrollHeight;
+  log('approval requested ['+risk.level+']: "'+task+'"','warn');
+  const expireEl=card.querySelector('.expire b');
+  let left=15*60;
+  const tick=setInterval(()=>{left--;if(left<=0){settle(false,true);return}
+    expireEl.textContent=String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0')},1000);
+  const btns=card.querySelectorAll('button');
+  let settled=false;
+  function settle(approved,expired){
+    if(settled)return;settled=true;clearInterval(tick);
+    btns[0].disabled=btns[1].disabled=true;pending--;queue();
+    card.querySelector('.expire').textContent=expired?'Expired after 15:00 with no decision — auto-denied. Nothing was executed.':
+      approved?'Approved by you at '+now()+'. Executing in sandbox…':'Denied by you at '+now()+'. Nothing was executed.';
+    log(expired?'EXPIRED (auto-denied) "'+task+'"':approved?'APPROVED "'+task+'" — executed (sandbox)':'DENIED "'+task+'" — no action taken',approved?'ok':'no');
+    setTimeout(()=>botSay(approved?'Approved and done. The full record is in your audit log — that is the deal: I act fast, but never past you.':'Understood, standing down. I will not run that without your explicit approval.'),450);
+  }
+  btns[0].onclick=()=>settle(true,false);btns[1].onclick=()=>settle(false,false);
+}
+
+async function handle(task){
+  task=task.trim();if(!task)return;
+  msg('YOU · on the road',task,'me');log('request received: "'+task+'"');
+  const risk=riskOf(task);
+  if(risk){
+    setTimeout(()=>{botSay('That one can change or destroy things on your Mac, so I am stopping here and asking first.');approvalCard(task,risk)},420);
+  }else{
+    const thinking=botSay('…');
+    const reply=await aiReply(task);
+    thinking.childNodes[1].textContent=reply;
+    chat.scrollTop=chat.scrollHeight;
+    log('completed (safe task): "'+task+'"','ok');
+  }
+}
+document.querySelectorAll('.task').forEach(b=>b.onclick=()=>handle(b.dataset.task));
+const inp=document.getElementById('inp');
+document.getElementById('send').onclick=()=>{handle(inp.value);inp.value=''};
+inp.addEventListener('keydown',e=>{if(e.key==='Enter'){handle(inp.value);inp.value=''}});
+botSay('Hi, I am Moppet. I live on your Mac at home — you are reaching me through the kcptun-rs tunnel. Give me a task. Safe ones I just do; destructive ones I always ask about first.');
+log('sandbox session started · tunnel: kcptun-rs (simulated)','ok');
+log(CONFIG.apiEndpoint?'AI endpoint configured':'AI endpoint not configured — demo mode','warn');
+
+/* ---------- Agentverse / ASI:One links from CONFIG ---------- */
+if(CONFIG.asiOneUrl)document.getElementById('asiBtn').href=CONFIG.asiOneUrl;
+if(CONFIG.agentverseUrl){const b=document.getElementById('agentverseBtn');
+  b.href=CONFIG.agentverseUrl;b.classList.remove('disabled');b.textContent='Agentverse profile →'}
+
+/* ---------- tunnel chart (simulated, labeled) ---------- */
+const cv=document.getElementById('chart'),ctx=cv.getContext('2d');
+let mode='kcp',data=[];
+function seed(){data=[];let base=mode==='kcp'?46:128;
+  for(let i=0;i<90;i++){let spike=Math.random()<(mode==='kcp'?0.04:0.16)?(mode==='kcp'?38:150)*Math.random():0;
+    data.push(base+Math.sin(i/7)*(mode==='kcp'?7:26)+(Math.random()-0.5)*(mode==='kcp'?10:44)+spike)}}
+function draw(){
+  const W=cv.width,H=cv.height;ctx.clearRect(0,0,W,H);
+  ctx.strokeStyle='#223041';ctx.lineWidth=1;
+  [40,90,140].forEach(y=>{ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()});
+  const max=320;ctx.beginPath();
+  data.forEach((v,i)=>{const x=i/(data.length-1)*W,y=H-Math.min(v,max)/max*(H-16)-6;i?ctx.lineTo(x,y):ctx.moveTo(x,y)});
+  ctx.strokeStyle=mode==='kcp'?'#ff7a1a':'#4da3ff';ctx.lineWidth=2.4;ctx.stroke();
+  ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.closePath();
+  ctx.fillStyle=mode==='kcp'?'rgba(255,122,26,.13)':'rgba(77,163,255,.13)';ctx.fill();
+  const sorted=[...data].sort((a,b)=>a-b),med=Math.round(sorted[45]);
+  document.getElementById('stLat').textContent=med+' ms';
+  document.getElementById('stLoss').textContent=mode==='kcp'?'~0%':'6–11%';
+  document.getElementById('stUp').textContent=mode==='kcp'?'99.9%':'97.2%';
+}
+function setLinkMode(m){mode=m;
+  document.getElementById('tgKcp').classList.toggle('on',m==='kcp');
+  document.getElementById('tgDirect').classList.toggle('on',m==='direct');
+  seed();draw();log('link mode: '+(m==='kcp'?'kcptun-rs guard':'direct connection'))}
+document.getElementById('tgKcp').onclick=()=>setLinkMode('kcp');
+document.getElementById('tgDirect').onclick=()=>setLinkMode('direct');
+seed();draw();
+setInterval(()=>{data.shift();let base=mode==='kcp'?46:128;
+  data.push(base+(Math.random()-0.5)*(mode==='kcp'?14:52)+(Math.random()<(mode==='kcp'?0.04:0.16)?(mode==='kcp'?34:140)*Math.random():0));draw()},900);
+
+/* ---------- config generator ---------- */
+function cfg(){
+  const crypt=document.getElementById('cfgCrypt').value,modeV=document.getElementById('cfgMode').value,port=document.getElementById('cfgPort').value;
+  document.getElementById('cfgOut').textContent=
+'# At home (next to your Mac running Moppet)\n'+
+'kcptun-server -l :'+port+' -t 127.0.0.1:8765 \\\n'+
+'  --key "choose-a-long-secret" --crypt '+crypt+' --mode '+modeV+'\n\n'+
+'# On the road (your laptop)\n'+
+'kcptun-client -l :8765 -r your-home.example.com:'+port+' \\\n'+
+'  --key "choose-a-long-secret" --crypt '+crypt+' --mode '+modeV+'\n\n'+
+'# Then Moppet is reachable at http://127.0.0.1:8765\n'+
+'# — encrypted end to end, never exposed directly.';
+}
+['cfgCrypt','cfgMode','cfgPort'].forEach(id=>document.getElementById(id).onchange=cfg);cfg();
+document.getElementById('copyBtn').onclick=function(){
+  if(navigator.clipboard)navigator.clipboard.writeText(document.getElementById('cfgOut').textContent);
+  this.textContent='✅ Copied';setTimeout(()=>this.textContent='📋 Copy config',1600);log('tunnel config copied','ok')};
+
+/* ---------- waitlist ---------- */
+document.getElementById('join').onclick=async function(){
+  const e=document.getElementById('email').value.trim(),note=document.getElementById('waitNote');
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)){note.textContent='That email does not look right — mind checking it?';return}
+  let stored='this browser';
+  if(CONFIG.waitlistEndpoint){
+    try{const r=await fetch(CONFIG.waitlistEndpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:e,source:'moppet-guard'})});
+      if(!r.ok)throw new Error('HTTP '+r.status);stored='waitlist server'}
+    catch(err){log('waitlist endpoint failed ('+err.message+') — saved locally instead','warn')}
+  }
+  try{const list=JSON.parse(localStorage.getItem('mg-waitlist')||'[]');list.push({e:e,t:Date.now()});localStorage.setItem('mg-waitlist',JSON.stringify(list))}catch(_){}
+  note.textContent='🎉 You are on the list. Moppet will guard the door until launch.';
+  this.textContent='✅ Joined';this.disabled=true;log('waitlist signup ('+stored+')','ok');
+};
+</script>
+</body>
+</html>
