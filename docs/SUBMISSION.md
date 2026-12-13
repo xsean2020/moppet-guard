@@ -18,7 +18,7 @@ only — no invented links, users, or numbers.
 > (Mac agent) and kcptun-rs (Rust KCP tunnel) existed before this week;
 > everything on the demo page is new.
 >
-> Live demo: TODO
+> Live demo: https://xsean2020.github.io/moppet-guard/
 > Agentverse: TODO
 
 ## 2. Pitch — 30 seconds
@@ -79,12 +79,12 @@ Outside users = people who are not peer testers/builders/voters. Target:
 > instantly, destructive ones stop for your approval, everything is
 > audit-logged. Agent stays on your Mac, kcptun-rs guards the tunnel.
 >
-> Try the live sandbox (try deleting something): TODO-LINK
+> Try the live sandbox (try deleting something): https://xsean2020.github.io/moppet-guard/
 > Built this week for #MerryShipmas
 
 ### GitHub README blurb (kcptun-rs repo)
 
-> 🦀 **New:** [Moppet Guard](TODO-LINK) — the approval layer for AI agents,
+> 🦀 **New:** [Moppet Guard](https://xsean2020.github.io/moppet-guard/) — the approval layer for AI agents,
 > guarded by kcptun-rs. Safe tasks run instantly; destructive actions wait
 > for your approval. Live sandbox demo + hire Moppet in ASI:One.
 
@@ -93,7 +93,7 @@ Outside users = people who are not peer testers/builders/voters. Target:
 > Hey — I shipped something this week and need real humans to poke it.
 > Moppet Guard: an approval layer for AI agents. Open the page, ask it to
 > delete something, and watch it refuse until you approve. 60 seconds,
-> no signup. Tell me the first thing that confused you: TODO-LINK
+> no signup. Tell me the first thing that confused you: https://xsean2020.github.io/moppet-guard/
 
 ## 6. Submission checklist (all must be true before hitting submit)
 
