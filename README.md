@@ -19,8 +19,8 @@ Main challenge: **Fetch.ai · Get your agent hired** · Power-Ups: **Nebius** + 
 
 ## Try it
 
-- 🌐 Live demo: `TODO: GitHub Pages URL after deploy`
-- 🟣 Hire Moppet in ASI:One: search **"Moppet Guard"** (`TODO: Agentverse profile URL`)
+- 🌐 Live demo: https://xsean2020.github.io/moppet-guard/
+- 🟣 Hire Moppet in ASI:One: coming this week — search **"Moppet Guard"** (`TODO: Agentverse profile URL`)
 
 ## Architecture
 
