@@ -20,10 +20,10 @@ const CONFIG = {
   // Empty = local simulated replies, clearly labeled "demo mode".
   apiEndpoint: "",
   // TODO: optional waitlist collector endpoint (POST {email}). Empty = localStorage only.
-  waitlistEndpoint: "",
+  waitlistEndpoint: "https://moppet-guard-ai.zhiqin-yang-f2529.workers.dev/waitlist",
   // TODO: Agentverse agent page URL once Moppet is registered, e.g.
   // "https://agentverse.ai/agents/details/agent1q.../profile"
-  agentverseUrl: "",
+  agentverseUrl: "https://agentverse.ai/agents/details/agent1qgu28ljjsqmu2jzt35ftwp6lpgukvykn05flyjftn2acr289g0h6vpmzp7g/profile",
   // TODO: ASI:One search/chat link for the agent once discoverable.
   asiOneUrl: "https://asi1.ai/",
   githubUrl: "https://github.com/xsean2020/kcptun-rs"
@@ -192,7 +192,7 @@ footer .cols{display:flex;gap:26px;flex-wrap:wrap;justify-content:space-between}
 
   <section id="hire">
     <h2>2 · Hire Moppet where agents get hired</h2>
-    <p class="lead">Moppet is being published on Agentverse this week with the Chat Protocol enabled, so anyone will be able to discover and chat with it in ASI:One. Hire it for safe tasks; anything destructive still routes back to its owner for approval. That is the whole point.</p>
+    <p class="lead">Moppet is published on Agentverse with the Chat Protocol enabled, so anyone will be able to discover and chat with it in ASI:One. Hire it for safe tasks; anything destructive still routes back to its owner for approval. That is the whole point.</p>
     <div class="grid2">
       <div class="card">
         <h3>🟣 Agentverse / ASI:One</h3>
@@ -433,9 +433,14 @@ document.getElementById('join').onclick=async function(){
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)){note.textContent='That email does not look right — mind checking it?';return}
   let stored='this browser';
   if(CONFIG.waitlistEndpoint){
-    try{const r=await fetch(CONFIG.waitlistEndpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:e,source:'moppet-guard'})});
+    // ?src=x / ?src=github on recruitment links, so signups carry their source.
+    const src=(new URLSearchParams(location.search).get('src')||'moppet-guard').slice(0,64);
+    try{const r=await fetch(CONFIG.waitlistEndpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:e,source:src})});
       if(!r.ok)throw new Error('HTTP '+r.status);stored='waitlist server'}
-    catch(err){log('waitlist endpoint failed ('+err.message+') — saved locally instead','warn')}
+    catch(err){ // endpoint configured but failed: say so, never fake a signup
+      log('waitlist endpoint failed ('+err.message+')','warn');
+      note.textContent='⚠️ Signup did not go through — please try again in a moment.';
+      this.textContent='Join waitlist';return}
   }
   try{const list=JSON.parse(localStorage.getItem('mg-waitlist')||'[]');list.push({e:e,t:Date.now()});localStorage.setItem('mg-waitlist',JSON.stringify(list))}catch(_){}
   note.textContent='🎉 You are on the list. Moppet will guard the door until launch.';
