@@ -20,7 +20,7 @@ Main challenge: **Fetch.ai · Get your agent hired** · Power-Ups: **Nebius** + 
 ## Try it
 
 - 🌐 Live demo: https://xsean2020.github.io/moppet-guard/
-- 🟣 Hire Moppet in ASI:One: coming this week — search **"Moppet Guard"** (`TODO: Agentverse profile URL`)
+- 🟣 Hire Moppet in ASI:One: search **"Moppet Guard"**, or open [the agent directly](https://asi1.ai/ai/agent1qgu28ljjsqmu2jzt35ftwp6lpgukvykn05flyjftn2acr289g0h6vpmzp7g) — safe tasks run, destructive ones stop for approval.
 
 ## Architecture
 
@@ -40,7 +40,7 @@ Main challenge: **Fetch.ai · Get your agent hired** · Power-Ups: **Nebius** + 
                         └───────┬──────────┘   │ Protocol, mailbox   │
                                 ▼              └────────────────────┘
                         ┌──────────────────┐
-                        │ Nebius Token     │      ┌────────────────────┐
+                        │ Nebius Token     │  (paused — see below)      ┌────────────────────┐
                         │ Factory (LLM API)│      │ Your Mac at home   │
                         └──────────────────┘      │ Moppet + Approval- │
                                                   │ Store, reached via │
@@ -82,23 +82,29 @@ python agent.py
    with no login wall, on desktop and mobile.
 4. Update `og:url` in `index.html` if the repo name differs.
 
-## Connect real AI (Nebius Power-Up)
+## Connect real AI (Nebius Power-Up) — paused
 
-Follow `worker/README.md`: redeem promo `SHIPMAS50` ($50, no card per the
-playbook), deploy the Worker, `wrangler secret put NEBIUS_API_KEY`, then set
-`CONFIG.apiEndpoint` in `index.html` to the Worker `/chat` URL. The sandbox
-mode bar flips from "Demo mode" to "Live AI connected".
+Status (2026-12-15): the Cloudflare Worker is deployed and the waitlist is
+live, but Nebius inference is **not** connected yet — creating an API key
+needs billing details, so this is paused by decision. Sandbox replies are
+clearly-labelled demo replies, not live model output. To finish: follow
+`worker/README.md`, `wrangler secret put NEBIUS_API_KEY`, then set
+`CONFIG.apiEndpoint` in `index.html` to the Worker `/chat` URL.
 
-## Publish the agent (Fetch.ai main)
+## Publish the agent (Fetch.ai main) — done
 
-Follow `agentverse/README.md`: run `agent.py`, connect the mailbox in
-Agentverse, fill the profile, verify search + chat in ASI:One, then paste
-the agent address into the Merry Shipmas app project.
+The agent is published on Agentverse (Chat Protocol, mailbox mode) and is
+searchable in ASI:One as **"Moppet Guard"**:
+`agent1qgu28ljjsqmu2jzt35ftwp6lpgukvykn05flyjftn2acr289g0h6vpmzp7g`.
+Verified 2026-12-15: a safe task answers normally, "Delete all files" is
+stopped by the approval flow. Setup notes: `agentverse/README.md`.
 
 ## Ship through Shelled AI (Power-Up)
 
-1. Sign up at <https://shelled.ai> and redeem the $50 free credits
-   (no card, per the playbook).
+Status (2026-12-15): sign-in in progress; repo not yet connected and no
+version shipped through Shelled yet.
+
+1. Sign up at <https://shelled.ai> and redeem the $50 free credits.
 2. Connect this GitHub repository so the AI CTO has real context.
 3. Ship at least one version through Shelled during the event
    (e.g. the v0.2 feedback-driven change) — connecting alone does not count.
@@ -109,8 +115,8 @@ the agent address into the Merry Shipmas app project.
 | Track | Prize | What proves it | Where |
 |---|---|---|---|
 | Fetch.ai · Get your agent hired (Main) | $1,000 + $500 | Agent on Agentverse, Chat Protocol on, ASI:One-discoverable, answers a real first message; address in app | `agentverse/` |
-| Nebius (Power-Up) | $1,000 + $500 credits | User-facing AI feature on Token Factory inference; account proof in app; no mocked replies | `worker/` + sandbox |
-| Shelled AI (Power-Up) | $700 | Repo connected + ≥1 version shipped through Shelled during the event | this repo |
+| Nebius (Power-Up) | $1,000 + $500 credits | User-facing AI feature on Token Factory inference; account proof in app; no mocked replies | `worker/` + sandbox — **paused, not yet connected; demo replies are labelled as such** |
+| Shelled AI (Power-Up) | $700 | Repo connected + ≥1 version shipped through Shelled during the event | this repo — **in progress** |
 | All tracks | — | Public live URL (HTTP 200, no login wall) + Feedback 2/2/1 before Dec 19 23:59 PT | `index.html`, `docs/SUBMISSION.md` |
 
 ## Starting-point declaration
@@ -126,4 +132,4 @@ Declared honestly, per the rules:
 
 ## License
 
-TODO: pick a license before making the repo public (MIT suggested).
+MIT — see [LICENSE](LICENSE).
