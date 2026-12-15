@@ -110,15 +110,6 @@ version shipped through Shelled yet.
    (e.g. the v0.2 feedback-driven change) — connecting alone does not count.
 4. Keep the shipped-version evidence for the submission checklist.
 
-## Challenge / proof map
-
-| Track | Prize | What proves it | Where |
-|---|---|---|---|
-| Fetch.ai · Get your agent hired (Main) | $1,000 + $500 | Agent on Agentverse, Chat Protocol on, ASI:One-discoverable, answers a real first message; address in app | `agentverse/` |
-| Nebius (Power-Up) | $1,000 + $500 credits | User-facing AI feature on Token Factory inference; account proof in app; no mocked replies | `worker/` + sandbox — **paused, not yet connected; demo replies are labelled as such** |
-| Shelled AI (Power-Up) | $700 | Repo connected + ≥1 version shipped through Shelled during the event | this repo — **in progress** |
-| All tracks | — | Public live URL (HTTP 200, no login wall) + Feedback 2/2/1 before Dec 19 23:59 PT | `index.html`, `docs/SUBMISSION.md` |
-
 ## Starting-point declaration
 
 Declared honestly, per the rules:
