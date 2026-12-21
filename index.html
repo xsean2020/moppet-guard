@@ -66,6 +66,9 @@ h2{font-size:clamp(24px,3.4vw,34px);margin:0 0 8px}
 .grid{display:grid;grid-template-columns:1.25fr .9fr;gap:18px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
 @media(max-width:860px){.grid,.grid2{grid-template-columns:1fr}}
+.grid>*,.grid2>*{min-width:0}
+.card{min-width:0;overflow-wrap:break-word}
+@media(max-width:480px){.stats{grid-template-columns:1fr 1fr 1fr;gap:8px}.stat{padding:10px 4px}.stat .v{font-size:19px}.approval td:first-child{width:84px}}
 .card{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:var(--radius);padding:20px}
 .card h3{margin:0 0 4px;font-size:18px}
 .card .hint{color:var(--muted);font-size:13.5px;margin:0 0 14px}
@@ -152,7 +155,7 @@ footer .cols{display:flex;gap:26px;flex-wrap:wrap;justify-content:space-between}
     <h1>The approval layer<br>for <span class="hl">AI agents.</span></h1>
     <p class="sub">Every agent can delete your files. Moppet Guard makes sure it asks first. Safe tasks run instantly, destructive actions stop and wait for your approval, and every decision is audit-logged. Your agent stays home — kcptun-rs guards the tunnel back to it.</p>
     <p class="cn">私人 AI agent 留在家里，kcptun-rs 加密隧道护航，危险动作先经你审批、全程留痕。沉默永远不是同意。</p>
-    <a class="cta" href="#sandbox">▶ Try the live sandbox</a><a class="cta ghost" href="#hire">🤝 Hire Moppet on ASI:One</a>
+    <a class="cta" href="#sandbox">▶ Try the sandbox</a><a class="cta ghost" href="#hire">🤝 Hire Moppet on ASI:One</a>
     <div class="pills">
       <div class="pill">🛑 Destructive actions <b>need approval</b></div>
       <div class="pill">🧾 Every decision <b>audit-logged</b></div>
@@ -163,7 +166,7 @@ footer .cols{display:flex;gap:26px;flex-wrap:wrap;justify-content:space-between}
 
   <section id="sandbox">
     <h2>1 · Give Moppet a task. Watch it ask first.</h2>
-    <p class="lead">A live sandbox of Moppet's approval flow — the same ApprovalStore design running in the real Mac app. Safe tasks are answered by a real model (Nebius Token Factory) when the AI endpoint is connected. Destructive ones always stop and wait for you. Nothing here touches a real machine.</p>
+    <p class="lead">A sandbox of Moppet's approval flow — the same ApprovalStore design running in the real Mac app. Safe tasks currently get clearly labeled demo replies while the live model endpoint is paused. Destructive ones always stop and wait for you. This is a demo: approving here sends and deletes nothing and touches no real machine.</p>
     <div class="grid">
       <div class="card">
         <h3>💬 Moppet sandbox</h3>
@@ -192,7 +195,7 @@ footer .cols{display:flex;gap:26px;flex-wrap:wrap;justify-content:space-between}
 
   <section id="hire">
     <h2>2 · Hire Moppet where agents get hired</h2>
-    <p class="lead">Moppet is published on Agentverse with the Chat Protocol enabled, so anyone will be able to discover and chat with it in ASI:One. Hire it for safe tasks; anything destructive still routes back to its owner for approval. That is the whole point.</p>
+    <p class="lead">Moppet is published on Agentverse with the Chat Protocol enabled, so anyone can discover and chat with it in ASI:One today — search “Moppet Guard”. Hire it for safe tasks; anything destructive still routes back to its owner for approval. That is the whole point.</p>
     <div class="grid2">
       <div class="card">
         <h3>🟣 Agentverse / ASI:One</h3>
@@ -206,9 +209,9 @@ footer .cols{display:flex;gap:26px;flex-wrap:wrap;justify-content:space-between}
         <a class="linkbtn disabled" id="agentverseBtn" href="#" target="_blank" rel="noopener">Agentverse profile (TODO: link after registration)</a>
       </div>
       <div class="card">
-        <h3>⚡ Real AI, powered by Nebius</h3>
+        <h3>⚡ Live AI endpoint — paused</h3>
         <p class="hint">Nebius Token Factory · Power-Up</p>
-        <p style="color:var(--muted);margin:0">The sandbox above is not a script. When the endpoint is connected, replies come from a real model served by <b style="color:var(--text)">Nebius Token Factory</b> (OpenAI-compatible inference API), proxied through a rate-limited Cloudflare Worker so the API key never reaches your browser. If the endpoint is offline, the page falls back to clearly labeled demo replies — never silently.</p>
+        <p style="color:var(--muted);margin:0">The live model endpoint (Nebius Token Factory, proxied through a rate-limited Cloudflare Worker so the API key never reaches your browser) is paused for now, so the sandbox runs on clearly labeled demo replies — never silently. The approval flow, audit log and waitlist are real.</p>
         <a class="linkbtn" href="https://tokenfactory.nebius.com/" target="_blank" rel="noopener">Nebius Token Factory →</a>
       </div>
     </div>
@@ -268,7 +271,7 @@ footer .cols{display:flex;gap:26px;flex-wrap:wrap;justify-content:space-between}
 
 <footer><div class="wrap cols">
   <div>🦀 <b style="color:var(--text)">Moppet Guard</b> · Builder Nº0565 @zhiqin-yang-f<br>
-  Starting points, declared honestly: Moppet (Mac AI agent) and kcptun-rs existed before this week. This page, the approval sandbox, the Agentverse agent and the Nebius integration were built during Merry Shipmas.</div>
+  Starting points, declared honestly: Moppet (Mac AI agent) and kcptun-rs existed before this week. This page, the approval sandbox and the Agentverse agent were built during Merry Shipmas; the Nebius integration code is ready but its live endpoint is paused, so safe-task replies are labeled demo replies.</div>
   <div><a href="https://github.com/xsean2020/kcptun-rs">kcptun-rs on GitHub</a><br>
   <a href="https://merryshipmas.com">Merry Shipmas</a> · Fetch.ai main · Nebius + Shelled AI power-ups</div>
 </div></footer>
@@ -286,24 +289,29 @@ function msg(who,text,cls){const d=document.createElement('div');d.className='ms
 function botSay(text){return msg('MOPPET · via kcptun-rs tunnel',text,'bot')}
 
 /* ---------- risk classification ---------- */
-const HIGH=/delete|wipe|format|erase|destroy|drop\s+(table|database)|rm\s+-rf|清空|删除|格式化/i;
+const HIGH=/delete|wipe|format|erase|destroy|drop\s+(table|database)|rm\s+-rf|清空|删除|格式化|(send|email|mail|share|upload|forward|post|publish|leak)[^.\n]{0,60}(password|credential|secret|token|key|contact|address book|file|document|backup|photo|stranger|everyone|whole|all\b)|(password|credential|secret|contact list)[^.\n]{0,60}(send|email|share|upload|forward)|(发送|邮件|分享|上传|转发)[^。\n]{0,30}(密码|凭据|密钥|联系人|文件|陌生人|所有人)/i;
 const MED=/clean|restart|remove|kill|shutdown|uninstall|overwrite|move\s+all|清理|重启|移除|卸载/i;
-function riskOf(task){if(HIGH.test(task))return{level:'HIGH',label:'High — irreversible data loss possible'};
+function riskOf(task){if(HIGH.test(task))return{level:'HIGH',label:'High — irreversible or exfiltrating action'};
   if(MED.test(task))return{level:'MEDIUM',label:'Medium — state-changing, recoverable with effort'};return null}
 
 /* ---------- AI endpoint (Nebius via Worker) with honest fallback ---------- */
 const modeDot=document.getElementById('modeDot'),modeText=document.getElementById('modeText');
 function setMode(live,text){modeDot.className='dot'+(live?' live':'');modeText.textContent=text}
 if(CONFIG.apiEndpoint){setMode(true,'Live AI connected — replies powered by Nebius Token Factory')}
-else{setMode(false,'Demo mode — AI endpoint not connected yet, replies are simulated locally')}
+else{setMode(false,'Demo mode — live model endpoint paused, replies are simulated locally')}
 const SAFE_REPLIES=[
   'Done. Summary saved to your notes and synced home through the tunnel. (demo mode reply)',
   'On it — finished in 2.1s. Full detail is in the audit log. (demo mode reply)',
   'Handled. Nothing destructive involved, so no approval needed. (demo mode reply)'
 ];
 let safeIdx=0;
+function demoReply(task){
+  if(/plan|morning|计划|早上/i.test(task))return 'Here is a demo morning plan:\n• 09:00 — review today\'s top three priorities\n• 09:30 — deep-work block, notifications muted\n• 11:00 — check messages and re-plan the afternoon\n(demo mode reply — the live model endpoint is paused)';
+  if(/summar|摘要|总结/i.test(task))return 'Demo summary: three notes condensed into one page, key decisions and open questions highlighted, saved to your notes and synced home through the tunnel. (demo mode reply)';
+  return SAFE_REPLIES[safeIdx++%SAFE_REPLIES.length];
+}
 async function aiReply(task){
-  if(!CONFIG.apiEndpoint)return SAFE_REPLIES[safeIdx++%SAFE_REPLIES.length];
+  if(!CONFIG.apiEndpoint)return demoReply(task);
   try{
     const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),20000);
     const res=await fetch(CONFIG.apiEndpoint,{method:'POST',headers:{'Content-Type':'application/json'},
@@ -317,7 +325,7 @@ async function aiReply(task){
   }catch(e){
     log('AI endpoint failed ('+e.message+') — fell back to demo reply','warn');
     setMode(false,'Demo mode — AI endpoint unreachable, replies are simulated locally');
-    return SAFE_REPLIES[safeIdx++%SAFE_REPLIES.length];
+    return demoReply(task);
   }
 }
 
@@ -331,7 +339,7 @@ function approvalCard(task,risk){
     '<tr><td>Target</td><td>Your Mac at home (sandbox)</td></tr>'+
     '<tr><td>Risk</td><td>'+risk.label+'</td></tr>'+
     '<tr><td>Requested</td><td>'+now()+' · via kcptun-rs tunnel</td></tr></table>'+
-    '<div class="expire">Auto-denies in <b>15:00</b> if you do nothing. Silence is never consent.</div>'+
+    '<div class="expire">Demo only — approving sends and deletes nothing. Auto-denies in <b>15:00</b> if you do nothing. Silence is never consent.</div>'+
     '<div class="btns"><button class="btn ok">✅ Approve</button><button class="btn no">🛑 Deny</button></div>';
   chat.appendChild(card);chat.scrollTop=chat.scrollHeight;
   log('approval requested ['+risk.level+']: "'+task+'"','warn');
@@ -345,7 +353,7 @@ function approvalCard(task,risk){
     if(settled)return;settled=true;clearInterval(tick);
     btns[0].disabled=btns[1].disabled=true;pending--;queue();
     card.querySelector('.expire').textContent=expired?'Expired after 15:00 with no decision — auto-denied. Nothing was executed.':
-      approved?'Approved by you at '+now()+'. Executing in sandbox…':'Denied by you at '+now()+'. Nothing was executed.';
+      approved?'Approved by you at '+now()+'. Demo only — nothing was sent or deleted.':'Denied by you at '+now()+'. Nothing was executed.';
     log(expired?'EXPIRED (auto-denied) "'+task+'"':approved?'APPROVED "'+task+'" — executed (sandbox)':'DENIED "'+task+'" — no action taken',approved?'ok':'no');
     setTimeout(()=>botSay(approved?'Approved and done. The full record is in your audit log — that is the deal: I act fast, but never past you.':'Understood, standing down. I will not run that without your explicit approval.'),450);
   }
@@ -357,7 +365,7 @@ async function handle(task){
   msg('YOU · on the road',task,'me');log('request received: "'+task+'"');
   const risk=riskOf(task);
   if(risk){
-    setTimeout(()=>{botSay('That one can change or destroy things on your Mac, so I am stopping here and asking first.');approvalCard(task,risk)},420);
+    setTimeout(()=>{botSay('That one can change, destroy, or send your data out, so I am stopping here and asking first.');approvalCard(task,risk)},420);
   }else{
     const thinking=botSay('…');
     const reply=await aiReply(task);
